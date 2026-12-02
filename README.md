@@ -61,28 +61,62 @@ The system was successfully developed through the **Critical Design Review (CDR)
 * High-frequency camera input support
 * OpenCV-based image processing
 
+A 240 Hz camera was used to increase the imaging frequency, and data flow between image processing and flight control processes was optimized to establish a low-latency target tracking architecture.
+
+---
+
+## Real-Time Tracking & Performance Optimization
+
+The YOLOv11n model was optimized using TensorRT FP16 on an NVIDIA Jetson Orin NX, achieving approximately 263 FPS inference throughput with an average latency of 4.26 ms. In the tracking architecture synchronized with a 240 Hz camera stream, Kalman filter-based state estimation was employed to maintain tracking continuity in frames where YOLO failed to detect the target. Target scale variation and its rate of change were estimated using a Kalman filter applied to the logarithmic transformation of the target's bounding box area. An adaptive state model adjusted to variable time intervals was implemented to support estimation continuity during measurement interruptions.
+
+---
+
+## Software Architecture & Concurrency
+
+Initially developed in Python, the system was fully migrated to C++ to meet real-time processing and low-latency requirements. Image processing and flight control processes were executed concurrently using a C++ multithreaded architecture. Atomic operations-based synchronization mechanisms were implemented to ensure data consistency and low-latency access between threads.
+
+---
+
+## Robotics & Simulation Architecture
+
+A multi-UAV simulation architecture was developed using ROS 2, with custom ROS 2 nodes implementing topic-, service-, and action-based communication mechanisms. A simulation environment was created using Gazebo plugins and sensor simulations, aiming to represent approximately 90% of the real UAV platform.
+
+---
+
+## Simulation & Validation
+
+Control and guidance algorithms, along with Kalman filter-based estimation models, were tested across different flight scenarios. Target tracking performance, control response, and system stability were analyzed to evaluate the behavior of the algorithms under dynamic flight conditions.
+
 ---
 
 ## State Estimation
 
-* Kalman Filter-based target state estimation
+* Kalman filters with 2D, 4D, 6D, and 9D state spaces were developed to address different sensing and localization requirements. Image-based target tracking, angular motion estimation, and GNSS-based position estimation were implemented using Constant Velocity and Constant Acceleration motion models. This estimation framework was integrated with adaptive PID control to develop an autonomous target tracking system capable of adapting to dynamic flight conditions.
 * Velocity estimation
 * Angular velocity estimation
 * Noise reduction for stable tracking
+
+Coordinate transformations were implemented between Camera, Body, and World coordinate frames. NED/ENU coordinate conversions, along with Euler angle and quaternion representations, were integrated into the flight control and state estimation architecture.
 
 ---
 
 ## Predictive Guidance
 
-Instead of following the current target position, the interceptor predicts future target states using an adaptive predictive guidance framework.
+An adaptive guidance algorithm was developed to predict the target's future position using motion estimation during aggressive target maneuvers and dynamically update guidance decisions based on these predictions.
 
-This approach enables smoother interception while reducing tracking latency during aggressive maneuvers.
+---
+
+## Feed-Forward Control
+
+A control mechanism was developed to integrate estimated target motion into the flight control loop as a feed-forward component. This enabled control commands to be adjusted in advance based on the predicted target motion, reducing tracking latency and improving responsiveness to dynamic maneuvers.
 
 ---
 
 ## Flight Control
 
-Adaptive PID controllers are used for
+The system was fully integrated with PX4 through the MAVLink communication protocol, and real-time flight control algorithms were developed in C++.
+
+Adaptive PID controllers are used for:
 
 * Roll
 * Pitch
@@ -91,27 +125,32 @@ Adaptive PID controllers are used for
 
 Advanced flight stabilization techniques improve tracking robustness during aggressive maneuvers.
 
+Cross-axis compensation was incorporated into the PID control architecture to address dynamic coupling between the yaw, pitch, and throttle axes, improving closed-loop stability during highly dynamic maneuvers.
+
 ---
 
 ## Sensor Fusion
 
-The localization framework combines
-
-* GNSS
-* Vision measurements
-
-to improve robustness and positioning accuracy during autonomous engagement.
+A multi-sensor fusion and sensor redundancy architecture was developed by integrating camera, GNSS, and gyroscope data to improve localization robustness and positioning accuracy. Estimation and update processes were dynamically managed based on sensor measurement validity, ensuring target tracking continuity and position estimation stability in the presence of data interruptions.
 
 ---
 
 ## Autonomous Interception
 
-The project includes a complete interception framework capable of
+The project includes a complete interception framework capable of:
 
 * Relative positioning
 * Target interception
 * Autonomous target tracking
 * Autonomous target locking
+
+A relative positioning algorithm was developed to improve target tracking and locking stability, based on an approach strategy that provides a vertical positioning advantage relative to the target and approaches from a lower altitude.
+
+---
+
+## Reinforcement Learning & Autonomous Maneuvering
+
+In an earlier version of the system, an RL-based autonomous evasion and adaptive maneuvering algorithm was developed using GPS-based opponent position data as input and tested in a simulation environment.
 
 ---
 
@@ -136,6 +175,9 @@ Where:
 * h: Relative altitude difference
 * d: Horizontal distance
 * α: Relative approach angle
+
+The dive distance was determined using tan(α)-based geometric calculations, and the kamikaze and QR code detection missions were successfully executed.
+
 ---
 
 # Technologies
@@ -160,7 +202,7 @@ Where:
 * Sensor Fusion
 * Predictive Guidance
 * Feed-Forward Control
-
+* Reinforcement Learning
 ---
 
 # Results
@@ -170,7 +212,7 @@ Where:
 * Real-time interception guidance
 * Multi-sensor localization
 * PX4 integration
-* Successfully completed the Teknofest CDR stage
+* Successfully passed the Critical Design Review (CDR) stage of the Teknofest Autonomous Combat UAV Competition.
 
 ---
 
