@@ -148,9 +148,18 @@ A relative positioning algorithm was developed to improve target tracking and lo
 
 ---
 
-## Reinforcement Learning & Autonomous Maneuvering
+## Reinforcement Learning
 
-In an earlier version of the system, an RL-based autonomous evasion and adaptive maneuvering algorithm was developed using GPS-based opponent position data as input and tested in a simulation environment.
+An RL-based evasion mechanism is integrated into the autonomy stack. The agent was trained on GPS-based opponent position data and selects maneuver actions according to the relative position of the opponent.
+
+**Reward design**
+The UAV is rewarded when it maintains a diagonal (cross) separation from the opponent above a defined threshold, and penalized in all other cases. This keeps a consistent diagonal offset between the two aircraft, making it difficult for the opponent to achieve a lock-on.
+
+**Training**
+The policy was pre-trained entirely in the Gazebo simulation environment, where it was tested across a variety of scenarios against opponent UAV movements.
+
+**Activation**
+The mechanism is triggered when the opponent crosses defined threshold values while the UAV's own lock-on algorithm is not active. This prevents the opponent from closing in and locking on, without interfering with the UAV's own tracking and interception.
 
 ---
 
