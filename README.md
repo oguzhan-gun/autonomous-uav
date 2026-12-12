@@ -163,6 +163,28 @@ The mechanism is triggered when the opponent crosses defined threshold values wh
 
 ---
 
+## Autonomous Geofence Avoidance
+
+Avoidance is fully autonomous and requires no operator intervention. Air-defense geofence data is used to build an environment model in which restricted zones are represented as circles defined by a center coordinate and a radius. The UAV's position is monitored continuously and its distance to each restricted zone is computed in real time.
+
+**Lock-aware activation**
+The avoidance algorithm is engaged dynamically depending on the lock-on state. When the UAV violates the defined safety distance, lock stability is evaluated: a lock held continuously for at least 3 seconds is considered stable, and target tracking continues to preserve mission priority. If the lock is unstable or lost, an avoidance maneuver is executed.
+
+**Orientation-aware escape direction**
+If the UAV enters a restricted zone, the escape direction is not chosen from the shortest exit path alone; the current heading is also taken into account. The angular difference between the outward direction from the zone center and the current heading is evaluated. For small differences the two directions are blended with weights, while for large differences the UAV is steered directly along the escape direction.
+
+**Smooth tangential avoidance**
+Before entering a restricted zone, the UAV moves away from the safety boundary using smooth tangential maneuvers. The tangent direction is chosen to be consistent with the current heading, which avoids abrupt direction changes and keeps flight stable. Once an extended safety margin is reached, the heading is realigned toward the most suitable target direction and the mission continues without interruption.
+
+**Mission area boundary**
+The operation area is defined by a polygon built from coordinate points. If the UAV leaves this area, an avoidance maneuver is applied immediately.
+
+<p align="center">
+<img src="assets/escape.png" width="900">
+</p>
+
+---
+
 # Autonomous Kamikaze Mission
 
 The system includes a dedicated autonomous kamikaze
