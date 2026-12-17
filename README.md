@@ -71,7 +71,7 @@ The YOLOv11n model was optimized using TensorRT FP16 on an NVIDIA Jetson Orin NX
 
 ---
 
-## Target Tracking Control Algorithm
+### Vision-Based Tracking & Control Pipeline
 
 <details>
 <summary>Show diagram</summary>
