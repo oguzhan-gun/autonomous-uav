@@ -288,6 +288,7 @@ The dive distance was determined using tan(α)-based geometric calculations, and
 <details>
 <summary>Show diagram</summary>
 
+```mermaid
 flowchart TD
     subgraph VT [Vision Thread]
         V1[Get camera data] --> V2{Camera data available?}
@@ -324,7 +325,7 @@ flowchart TD
     V6 --> KF
     V8 --> KF
     V4 -- Yes --> FS
-    
+```
 </details>
 
 ---
