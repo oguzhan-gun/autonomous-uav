@@ -202,6 +202,44 @@ The project includes a complete interception framework capable of:
 
 A relative positioning algorithm was developed to improve target tracking and locking stability, based on an approach strategy that provides a vertical positioning advantage relative to the target and approaches from a lower altitude.
 
+<details>
+<summary>Show diagram</summary>
+
+```mermaid
+flowchart TD
+    A{GNSS data updating?} -- Yes --> B["Geofence-based target filtering<br/>(targets in restricted zones are discarded)"]
+    A -- No --> KP
+    B --> C{Marked ID present?}
+    C -- Yes --> D[Exclude marked ID from selection]
+    C -- No --> E[Get GNSS data]
+    D --> E
+    E --> F{"First run or distance<br/>threshold exceeded?"}
+    F -- Yes --> G["K-means clustering<br/>(advance to densest cluster)"]
+    F -- No --> H[Compute nearest single target]
+    G --> H
+    H --> I["Relative position<br/>(dx, dy, dz)"]
+    I --> J{Target changed?}
+    J -- Yes --> RST["Kalman reset<br/>PID reset"]
+    RST --> A
+    J -- No --> KP
+
+    subgraph KCV [Kalman CV]
+        KP["Predict<br/>(dx, dy, dz)"] --> KU["Update (dx, dy, dz)<br/>(if detect)"]
+    end
+
+    KU --> INIT{After-reset init phase?}
+    INIT -- Yes --> EST["Estimate and error computation"]
+    INIT -- No --> REL{Kalman reliable?}
+    REL -- Yes --> EST
+    REL -- No --> NR{Reset needed?}
+    NR -- Yes --> RST
+    NR -- No --> EST
+    EST --> MAN["Error manipulation<br/>for approach from below"]
+    MAN --> OUT["Compute relative position<br/>components w.r.t. target"]
+```
+
+</details>
+
 ---
 
 ## Reinforcement Learning
