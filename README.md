@@ -51,25 +51,7 @@ The system was successfully developed through the **Critical Design Review (CDR)
 
 ---
 
-# Features
-
-## Real-Time Vision
-
-* YOLOv11-based target detection
-* TensorRT-optimized YOLO inference
-* High-frequency perception pipeline
-* High-frequency camera input support
-* OpenCV-based image processing
-
-A 240 Hz camera was used to increase the imaging frequency, and data flow between image processing and flight control processes was optimized to establish a low-latency target tracking architecture.
-
----
-
-## Real-Time Tracking & Performance Optimization
-
-The YOLOv11n model was optimized using TensorRT FP16 on an NVIDIA Jetson Orin NX, achieving approximately 263 FPS inference throughput with an average latency of 4.26 ms. In the tracking architecture synchronized with a 240 Hz camera stream, Kalman filter-based state estimation was employed to maintain tracking continuity in frames where YOLO failed to detect the target. Target scale variation and its rate of change were estimated using a Kalman filter applied to the logarithmic transformation of the target's bounding box area. An adaptive state model adjusted to variable time intervals was implemented to support estimation continuity during measurement interruptions.
-
----
+# System Architecture
 
 ## Software Architecture & Concurrency
 
@@ -86,6 +68,26 @@ A multi-UAV simulation architecture was developed using ROS 2, with custom ROS 2
 ## Simulation & Validation
 
 Control and guidance algorithms, along with Kalman filter-based estimation models, were tested across different flight scenarios. Target tracking performance, control response, and system stability were analyzed to evaluate the behavior of the algorithms under dynamic flight conditions.
+
+---
+
+# Tracking System
+
+## Real-Time Vision
+
+* YOLOv11-based target detection
+* TensorRT-optimized YOLO inference
+* High-frequency perception pipeline
+* High-frequency camera input support
+* OpenCV-based image processing
+
+A 240 Hz camera was used to increase the imaging frequency, and data flow between image processing and flight control processes was optimized to establish a low-latency target tracking architecture.
+
+---
+
+## Real-Time Tracking & Performance Optimization
+
+The YOLOv11n model was optimized using TensorRT FP16 on an NVIDIA Jetson Orin NX, achieving approximately 263 FPS inference throughput with an average latency of 4.26 ms. In the tracking architecture synchronized with a 240 Hz camera stream, Kalman filter-based state estimation was employed to maintain tracking continuity in frames where YOLO failed to detect the target. Target scale variation and its rate of change were estimated using a Kalman filter applied to the logarithmic transformation of the target's bounding box area. An adaptive state model adjusted to variable time intervals was implemented to support estimation continuity during measurement interruptions.
 
 ---
 
@@ -301,47 +303,7 @@ The mechanism is triggered when the opponent crosses defined threshold values wh
 
 ---
 
-## Autonomous Geofence Avoidance
 
-Avoidance is fully autonomous and requires no operator intervention. Air-defense geofence data is used to build an environment model in which restricted zones are represented as circles defined by a center coordinate and a radius. The UAV's position is monitored continuously and its distance to each restricted zone is computed in real time.
-
-**Lock-aware activation**
-The avoidance algorithm is engaged dynamically depending on the lock-on state. When the UAV violates the defined safety distance, lock stability is evaluated: a lock held continuously for at least 3 seconds is considered stable, and target tracking continues to preserve mission priority. If the lock is unstable or lost, an avoidance maneuver is executed.
-
-**Orientation-aware escape direction**
-If the UAV enters a restricted zone, the escape direction is not chosen from the shortest exit path alone; the current heading is also taken into account. The angular difference between the outward direction from the zone center and the current heading is evaluated. For small differences the two directions are blended with weights, while for large differences the UAV is steered directly along the escape direction.
-
-**Smooth tangential avoidance**
-Before entering a restricted zone, the UAV moves away from the safety boundary using smooth tangential maneuvers. The tangent direction is chosen to be consistent with the current heading, which avoids abrupt direction changes and keeps flight stable. Once an extended safety margin is reached, the heading is realigned toward the most suitable target direction and the mission continues without interruption.
-
-**Mission area boundary**
-The operation area is defined by a polygon built from coordinate points. If the UAV leaves this area, an avoidance maneuver is applied immediately.
-
-<details>
-<summary>Show diagram</summary>
-
-```mermaid
-flowchart TD
-    A[Get GNSS data] --> B[Compute safety distance]
-    B --> C{"Safety distance at risk?<br/>(below critical threshold)"}
-    C -- Yes --> D{"Lock present and<br/>lock stability high?"}
-    D -- Yes --> E[Continue and complete locking]
-    E --> F{Inside restricted zone?}
-    F -- Yes --> AG[Apply aggressive evasion]
-    F -- No --> SM["Apply tangent-corrected<br/>smooth evasion"]
-    D -- No --> SM
-    A --> M[Map boundary check]
-    M --> N{Approaching map boundary?}
-    M --> O{Outside map boundary?}
-    N -- Yes --> SM
-    O -- Yes --> AG
-    AG --> Z["Move away until expanded<br/>safety distance is reached"]
-    SM --> Z
-```
-
-</details>
-
----
 
 # Autonomous Kamikaze Mission
 
@@ -408,6 +370,48 @@ flowchart TD
     V8 --> KF
     V4 -- Yes --> FS
 ```
+</details>
+
+---
+
+# Autonomous Geofence Avoidance
+
+Avoidance is fully autonomous and requires no operator intervention. Air-defense geofence data is used to build an environment model in which restricted zones are represented as circles defined by a center coordinate and a radius. The UAV's position is monitored continuously and its distance to each restricted zone is computed in real time.
+
+**Lock-aware activation**
+The avoidance algorithm is engaged dynamically depending on the lock-on state. When the UAV violates the defined safety distance, lock stability is evaluated: a lock held continuously for at least 3 seconds is considered stable, and target tracking continues to preserve mission priority. If the lock is unstable or lost, an avoidance maneuver is executed.
+
+**Orientation-aware escape direction**
+If the UAV enters a restricted zone, the escape direction is not chosen from the shortest exit path alone; the current heading is also taken into account. The angular difference between the outward direction from the zone center and the current heading is evaluated. For small differences the two directions are blended with weights, while for large differences the UAV is steered directly along the escape direction.
+
+**Smooth tangential avoidance**
+Before entering a restricted zone, the UAV moves away from the safety boundary using smooth tangential maneuvers. The tangent direction is chosen to be consistent with the current heading, which avoids abrupt direction changes and keeps flight stable. Once an extended safety margin is reached, the heading is realigned toward the most suitable target direction and the mission continues without interruption.
+
+**Mission area boundary**
+The operation area is defined by a polygon built from coordinate points. If the UAV leaves this area, an avoidance maneuver is applied immediately.
+
+<details>
+<summary>Show diagram</summary>
+
+```mermaid
+flowchart TD
+    A[Get GNSS data] --> B[Compute safety distance]
+    B --> C{"Safety distance at risk?<br/>(below critical threshold)"}
+    C -- Yes --> D{"Lock present and<br/>lock stability high?"}
+    D -- Yes --> E[Continue and complete locking]
+    E --> F{Inside restricted zone?}
+    F -- Yes --> AG[Apply aggressive evasion]
+    F -- No --> SM["Apply tangent-corrected<br/>smooth evasion"]
+    D -- No --> SM
+    A --> M[Map boundary check]
+    M --> N{Approaching map boundary?}
+    M --> O{Outside map boundary?}
+    N -- Yes --> SM
+    O -- Yes --> AG
+    AG --> Z["Move away until expanded<br/>safety distance is reached"]
+    SM --> Z
+```
+
 </details>
 
 ---
