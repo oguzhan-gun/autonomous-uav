@@ -285,6 +285,48 @@ Where:
 
 The dive distance was determined using tan(α)-based geometric calculations, and the kamikaze and QR code detection missions were successfully executed.
 
+<details>
+<summary>Show diagram</summary>
+
+flowchart TD
+    subgraph VT [Vision Thread]
+        V1[Get camera data] --> V2{Camera data available?}
+        V2 -- Yes --> V3[YOLO]
+        V2 -- No --> V4{Timeout?}
+        V4 -- No --> V2
+        V3 --> V5{Detection?}
+        V5 -- Yes --> V6[BBOX results]
+        V6 --> V7[Median filter]
+        V7 --> V8[QR detect]
+    end
+    subgraph CT [Control Thread]
+        S([Start]) --> K{"Critical sensor check<br/>(IMU, gyro, etc.)"}
+        K -- OK --> L[Loiter flight]
+        L --> Q[Get QR code GNSS data]
+        Q --> G2{GNSS data available?}
+        G2 -- Yes --> R{Restricted zone check}
+        G2 -- No --> G4{Timeout?}
+        G4 -- No --> G2
+        R -- Restricted --> EV[Evasion algorithm]
+        R -- Safe --> AP["Initial approach<br/>(alignment and altitude)"]
+        AP --> AL{"Aligned with target?<br/>Dive distance reached?"}
+        AL -- Yes --> DV["Dive<br/>(GNSS to vision handover)"]
+        KF["Kalman (cx, cy)<br/>Kalman (yaw, pitch)"] --> DV
+        DV --> RP[Report to server]
+        DV --> SF["Safety<br/>(h_future check)"]
+        SF --> TH{Safe altitude threshold exceeded?}
+        TH -- Yes --> PU[Pull-up]
+        PU --> K
+        K -- Not OK --> FS
+        G4 -- Yes --> FS["FAILSAFE<br/>SOFT: GNSS, camera<br/>HARD: IMU, etc."]
+        FS -- Hard --> LAND[Controlled landing]
+    end
+    V6 --> KF
+    V8 --> KF
+    V4 -- Yes --> FS
+    
+</details>
+
 ---
 
 # Technologies
