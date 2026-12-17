@@ -235,9 +235,29 @@ Before entering a restricted zone, the UAV moves away from the safety boundary u
 **Mission area boundary**
 The operation area is defined by a polygon built from coordinate points. If the UAV leaves this area, an avoidance maneuver is applied immediately.
 
-<p align="center">
-<img src="assets/escape.png" width="900">
-</p>
+<details>
+<summary>Show diagram</summary>
+
+```mermaid
+flowchart TD
+    A[Get GNSS data] --> B[Compute safety distance]
+    B --> C{"Safety distance at risk?<br/>(below critical threshold)"}
+    C -- Yes --> D{"Lock present and<br/>lock stability high?"}
+    D -- Yes --> E[Continue and complete locking]
+    E --> F{Inside restricted zone?}
+    F -- Yes --> AG[Apply aggressive evasion]
+    F -- No --> SM["Apply tangent-corrected<br/>smooth evasion"]
+    D -- No --> SM
+    A --> M[Map boundary check]
+    M --> N{Approaching map boundary?}
+    M --> O{Outside map boundary?}
+    N -- Yes --> SM
+    O -- Yes --> AG
+    AG --> Z["Move away until expanded<br/>safety distance is reached"]
+    SM --> Z
+```
+
+</details>
 
 ---
 
