@@ -71,6 +71,60 @@ The YOLOv11n model was optimized using TensorRT FP16 on an NVIDIA Jetson Orin NX
 
 ---
 
+## Target Tracking Control Algorithm
+
+<details>
+<summary>Show diagram</summary>
+
+```mermaid
+flowchart TD
+    D{"Target detected?"}
+    D -- Yes --> Y["Get YOLO bbox"]
+    Y --> C["Compute area and angles<br/>first_seen = true<br/>frame_counter = 0"]
+
+    D -- No --> R["PID reset<br/>(reset with angle + Kalman estimate)"]
+    R --> FS{"first_seen?"}
+    FS -- No --> D
+    FS -- Yes --> FC["frame_counter += 1"]
+    FC --> FOV{"Opponent within<br/>camera FOV?"}
+    FOV -- No --> G["Track using processed GNSS<br/>first_seen = false<br/>PID reset, Kalman reset"]
+    FOV -- Yes --> N{"N frames elapsed?"}
+    N -- Yes --> G
+    N -- No --> P["Kalman prediction only<br/>(no update)"]
+
+    subgraph KF["Kalman Filter"]
+        subgraph KA["Angle Filter"]
+            AP["Predict<br/>(yaw, pitch)"] --> AU["Update if detected<br/>(yaw, pitch)"]
+        end
+        subgraph KY["YOLO Area Filter"]
+            LP["Predict<br/>(log_area)"] --> LU["Update if detected<br/>(log_area)"]
+        end
+    end
+
+    C --> KF
+    P --> AP
+    P --> LP
+
+    AU --> LT["Lead-time prediction"]
+    LT --> PN["Image-based<br/>proportional navigation"]
+    LT --> PID1["PID controller<br/>(roll, pitch)"]
+    LU --> PID2["PID controller<br/>(thrust)"]
+    LU --> FF["Throttle feed-forward"]
+
+    PN --> S1(("+"))
+    PID1 --> S1
+    PID2 --> S2(("+"))
+    FF --> S2
+
+    S1 --> FCTL["Flight controller"]
+    S2 --> FCTL
+    FCTL --> OUT[/"Control output"/]
+```
+
+</details>
+
+---
+
 ## Software Architecture & Concurrency
 
 Initially developed in Python, the system was fully migrated to C++ to meet real-time processing and low-latency requirements. Image processing and flight control processes were executed concurrently using a C++ multithreaded architecture. Atomic operations-based synchronization mechanisms were implemented to ensure data consistency and low-latency access between threads.
