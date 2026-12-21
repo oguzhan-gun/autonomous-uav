@@ -106,7 +106,7 @@ Coordinate transformations were implemented between Camera, Body, and World coor
 
 An adaptive guidance algorithm was developed to predict the target's future position using motion estimation during aggressive target maneuvers and dynamically update guidance decisions based on these predictions.
 
-Image-based proportional navigation (IBPN) is combined with PID control, using lead-time prediction from the Kalman estimates. When visual tracking is lost, the system falls back to GNSS-based tracking.
+Image-based proportional navigation (IBPN) is combined with PID control, using lead-time prediction from the Kalman estimates. When visual tracking is lost, the system falls back to GNSS-based tracking. Additionally, nonlinear angular position compensation is incorporated into the guidance law to account for positional deviations alongside angular velocity-based navigation.
 
 ---
 
